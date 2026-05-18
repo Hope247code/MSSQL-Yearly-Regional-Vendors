@@ -1,0 +1,46 @@
+/*
+  write your SQL query below
+  to run only a specific line press CTRL + Enter 
+*/
+
+WITH VendorTable AS (
+  SELECT
+    Year,
+    Region,
+    COUNT(DISTINCT VendorID) as UniqueVendors
+  FROM maintable_XO434
+  WHERE VendorID IS NOT NULL AND Region IS NOT NULL
+  GROUP BY Year, Region
+),
+
+VendorTableAdjsted AS(
+  SELECT
+    Year,
+    Region,
+    UniqueVendors,
+    LAG(UniqueVendors) OVER (PARTITION BY Region ORDER BY Year) AS PreviousYearVendors
+FROM VendorTable
+)
+
+SELECT
+  Year,
+  Region, 
+  UniqueVendors,
+  PreviousYearVendors,
+  CASE  
+    WHEN PreviousYearVendors IS NULL THEN 'N/A'
+    -- ((Current - Previous) / Previous) × 100
+    ELSE FORMAT(
+      (CAST(UniqueVendors-PreviousYearVendors AS FLOAT) / PreviousYearVendors ) * 100,
+      '0.00'
+      ) +'%'
+  END AS PrecentageChange
+FROM VendorTableAdjsted
+ORDER BY
+  Year ASC,
+  UniqueVendors DESC,
+  Region ASC;
+
+
+
+
